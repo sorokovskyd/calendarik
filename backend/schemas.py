@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -80,11 +80,11 @@ class BookingCreate(BaseModel):
     early_check_in_price: Decimal | None = None
     late_check_out_price: Decimal | None = None
     discount: int | None = None
-    full_price: Decimal | None = None
+    manual_price: Decimal | None = None
 
 
 class BookingUpdate(BaseModel):
-    room_id: int
+    room_id: int | None = None
     guest_name: str | None = None
     guest_contact: str | None = None
     notes: str | None = None
@@ -96,27 +96,54 @@ class BookingUpdate(BaseModel):
     late_check_out_price: Decimal | None = None
     status: str | None = None
     discount: int | None = None
-    full_price: Decimal | None = None
+    manual_price: Decimal | None = None
     source: str | None = None
+
 
 class BookingResponse(BaseModel):
     id: int
     room_id: int
-    created_by_id: int
+    created_by_id: int | None
     guest_name: str
-    guest_contact: str
-    notes: str
+    guest_contact: str | None
+    notes: str | None
     check_in: date
     check_out: date
     early_check_in: bool
     late_check_out: bool
-    early_check_in_price: Decimal
-    late_check_out_price: Decimal
+    early_check_in_price: Decimal | None
+    late_check_out_price: Decimal | None
     status: str
-    discount: int
-    price: Decimal
+    discount: int | None
+    full_price: Decimal
     source: str
-    external_id: str
+    external_id: str | None
     created_at: datetime
     updated_at: datetime
     model_config = {'from_attributes': True}
+
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    first_name: str | None
+    last_name: str | None
+
+    class Config:
+        from_attributes = True
+
+
+class Token(BaseModel):
+    access_token: str
+    refresh_token: str = None
+    token_type: str = 'bearer'
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str

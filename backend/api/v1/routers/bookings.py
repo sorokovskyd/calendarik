@@ -16,6 +16,7 @@ from backend.models.models import Booking, Room, Property, Organization
 
 router = APIRouter()
 
+
 async def check_dates_availability(
     db: AsyncSession,
     room_id: int,
@@ -111,11 +112,11 @@ async def create_booking(
         data.late_check_out,
         data.early_check_in_price,
         data.late_check_out_price,
-        data.full_price,
+        data.manual_price,
         data.discount
     )
-    booking = Booking(**data.model_dump(exclude={'full_price'}),
-                      price=full_price,
+    booking = Booking(**data.model_dump(exclude={'manual_price'}),
+                      full_price=full_price,
                       room_id=room_id)
     db.add(booking)
     await db.commit()
@@ -207,36 +208,39 @@ async def update_booking(
         )
 
     price_affecting_fields = {
-        'check_in', 'check_out',
+        'check_in', 'check_out', 'room_id',
         'early_check_in', 'late_check_out',
         'early_check_in_price', 'late_check_out_price',
-        'discount', 'full_price'
+        'discount', 'manual_price'
     }
-    date_fields = {'check_in', 'check_out'}
+    date_fields = {'check_in', 'check_out', 'room_id'}
     updated_fields = set(data.model_dump(exclude_unset=True).keys())
+    if 'room_id' in updated_fields:
+        new_room = await db.get(Room, data.room_id)
+        if new_room is None:
+            raise HTTPException(status_code=404, detail='Комната не найдена')
+    for key, value in data.model_dump(exclude_unset=True, exclude={'manual_price'}).items():
+        setattr(booking, key, value)
     if date_fields & updated_fields:
         if not await check_dates_availability(
             db,
-            room_id,
-            data.check_in or booking.check_in,
-            data.check_out or booking.check_out,
+            booking.room_id,
+            booking.check_in,
+            booking.check_out,
             exclude_booking_id=booking_id
         ):
             raise HTTPException(status_code=409, detail='На эти даты номер занят')
-
-    for key, value in data.model_dump(exclude_unset=True).items():
-        setattr(booking, key, value)
     if price_affecting_fields & updated_fields:
         booking.full_price = await calculate_full_price(
             db,
-            room_id,
+            booking.room_id,
             booking.check_in,
             booking.check_out,
             booking.early_check_in,
             booking.late_check_out,
             booking.early_check_in_price,
             booking.late_check_out_price,
-            booking.full_price,
+            data.manual_price,
             booking.discount,
         )
     await db.commit()
