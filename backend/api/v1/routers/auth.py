@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
 from backend.schemas import (
-    Token, UserCreate, UserResponse, LoginRequest
+    Token, UserCreate, UserResponse, LoginRequest, RefreshRequest
 )
 from backend.models.models import User
 from backend.core.security import (
@@ -59,8 +59,8 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post('/refresh', response_model=Token)
-async def refresh_token(refresh_token: str, db: AsyncSession = Depends(get_db)):
-    payload = decode_token(refresh_token)
+async def refresh_token(data: RefreshRequest, db: AsyncSession = Depends(get_db)):
+    payload = decode_token(data.refresh_token)
     if payload is None:
         raise HTTPException(status_code=401, detail='Invalid refresh token')
 

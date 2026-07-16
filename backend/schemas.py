@@ -133,17 +133,20 @@ class UserResponse(BaseModel):
     email: EmailStr
     first_name: str | None
     last_name: str | None
-
-    class Config:
-        from_attributes = True
+    model_config = {'from_attributes': True}
 
 
 class Token(BaseModel):
     access_token: str
-    refresh_token: str = None
+    refresh_token: str | None = None  # Потом убрать.
     token_type: str = 'bearer'
+    model_config = {'from_attributes': True}
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
