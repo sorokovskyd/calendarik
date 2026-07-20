@@ -5,15 +5,22 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
+from backend.core.dependencies import get_current_user, check_organization_access
 from backend.schemas import (
     PropertyCreate, PropertyResponse, PropertyUpdate
 )
-from backend.models.models import Property
+from backend.models.models import Property, User, OrganizationMembership
 
 router = APIRouter()
 
+
 @router.post('/properties', response_model=PropertyResponse)
-async def create_property(org_id: int, data: PropertyCreate, db: AsyncSession = Depends(get_db)):
+async def create_property(org_id: int,
+                          data: PropertyCreate,
+                          db: AsyncSession = Depends(get_db),
+                          membership: OrganizationMembership = Depends(check_organization_access)):
+    if membership.role not in ['owner', 'admin']:
+        raise HTTPException(status_code=403, detail='Недостаточно прав')
     property = Property(**data.model_dump())
     property.organization_id = org_id
     db.add(property)
@@ -21,39 +28,62 @@ async def create_property(org_id: int, data: PropertyCreate, db: AsyncSession = 
     await db.refresh(property)
     return property
 
+
 @router.get('/properties', response_model=list[PropertyResponse])
-async def get_properties(org_id: int, db: AsyncSession = Depends(get_db)):
+async def get_properties(org_id: int,
+                         db: AsyncSession = Depends(get_db),
+                         membership: OrganizationMembership = Depends(check_organization_access)):
     query = select(Property).where(Property.organization_id == org_id)
     result = await db.execute(query)
     properties = result.scalars().all()
     return properties
 
+
 @router.get('/properties/{pr_id}', response_model=PropertyResponse)
-async def get_property(org_id: int, pr_id: int, db: AsyncSession = Depends(get_db)):
-    query = select(Property).where(Property.id == pr_id, Property.organization_id == org_id)
+async def get_property(org_id: int,
+                       pr_id: int,
+                       db: AsyncSession = Depends(get_db),
+                       membership: OrganizationMembership = Depends(check_organization_access)):
+    query = select(Property).where(Property.id == pr_id,
+                                   Property.organization_id == org_id)
     result = await db.execute(query)
     property = result.scalar_one_or_none()
     if property is None:
         raise HTTPException(status_code=404, detail='Объект не найден')
     return property
 
+
 @router.patch('/properties/{pr_id}', response_model=PropertyResponse)
-async def update_property(org_id: int, data: PropertyUpdate, pr_id: int, db: AsyncSession = Depends(get_db)):
-    query = select(Property).where(Property.id == pr_id, Property.organization_id == org_id)
+async def update_property(org_id: int,
+                          data: PropertyUpdate,
+                          pr_id: int,
+                          db: AsyncSession = Depends(get_db),
+                          membership: OrganizationMembership = Depends(check_organization_access)):
+    if membership.role not in ['owner', 'admin']:
+        raise HTTPException(status_code=403, detail='Недостаточно прав')
+    query = select(Property).where(Property.id == pr_id,
+                                   Property.organization_id == org_id)
     result = await db.execute(query)
     property = result.scalar()
     if property is None:
         raise HTTPException(status_code=404, detail='Объект не найден')
-    data = data.model_dump(exclude_unset=True)
-    for key, value in data.items():
+    updated_data = data.model_dump(exclude_unset=True)
+    for key, value in updated_data.items():
         setattr(property, key, value)
     await db.commit()
     await db.refresh(property)
     return property
 
+
 @router.delete('/properties/{pr_id}')
-async def delete_property(org_id: int, pr_id: int, db: AsyncSession = Depends(get_db)):
-    query = select(Property).where(Property.id == pr_id, Property.organization_id == org_id)
+async def delete_property(org_id: int,
+                          pr_id: int,
+                          db: AsyncSession = Depends(get_db),
+                          membership: OrganizationMembership = Depends(check_organization_access)):
+    if membership.role not in ['owner', 'admin']:
+        raise HTTPException(status_code=403, detail='Недостаточно прав')
+    query = select(Property).where(Property.id == pr_id,
+                                   Property.organization_id == org_id)
     result = await db.execute(query)
     property = result.scalar_one_or_none()
     if property is None:

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from backend.api.v1.routers import (
-    organizations, properties, rooms, bookings, users, auth
+    organizations, properties, rooms, bookings, users, auth, memberships
 )
 
 app = FastAPI()
@@ -11,3 +11,4 @@ app.include_router(rooms.router, prefix='/api/organizations/{org_id}/properties/
 app.include_router(bookings.router, prefix='/api/organizations/{org_id}/properties/{pr_id}/rooms/{room_id}')
 app.include_router(auth.router, prefix='/api/auth')
 app.include_router(users.router, prefix='/api')
+app.include_router(memberships.router, prefix='/api/organizations/{org_id}')

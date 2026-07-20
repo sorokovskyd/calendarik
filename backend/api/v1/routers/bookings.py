@@ -8,10 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
+from backend.core.dependencies import get_current_user, check_organization_access
 from backend.schemas import (
     BookingCreate, BookingUpdate, BookingResponse
 )
-from backend.models.models import Booking, Room, Property, Organization
+from backend.models.models import (Booking, Room, Property,
+                                   Organization, User, OrganizationMembership)
 
 
 router = APIRouter()
@@ -80,6 +82,7 @@ async def create_booking(
     room_id: int,
     pr_id: int,
     org_id: int,
+    membership: OrganizationMembership = Depends(check_organization_access),
     db: AsyncSession = Depends(get_db)
 ):
     query = (
@@ -129,6 +132,7 @@ async def get_bookings(
     org_id: int,
     pr_id: int,
     room_id: int,
+    membership: OrganizationMembership = Depends(check_organization_access),
     db: AsyncSession = Depends(get_db),
 ):
     query = (
@@ -155,6 +159,7 @@ async def get_booking(
     room_id: int,
     booking_id: int,
     db: AsyncSession = Depends(get_db),
+    membership: OrganizationMembership = Depends(check_organization_access)
 ):
     query = (
         select(Booking)
@@ -186,7 +191,8 @@ async def update_booking(
     pr_id: int,
     org_id: int,
     booking_id: int,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    membership: OrganizationMembership = Depends(check_organization_access)
 ):
     query = (
         select(Booking)
@@ -254,8 +260,11 @@ async def delete_booking(
     pr_id: int,
     org_id: int,
     booking_id: int,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    membership: OrganizationMembership = Depends(check_organization_access)
 ):
+    if membership.role not in ['owner', 'admin']:
+        raise HTTPException(status_code=403, detail='Недостаточно прав')
     query = (
         select(Booking)
         .join(Room, Booking.room_id == Room.id)

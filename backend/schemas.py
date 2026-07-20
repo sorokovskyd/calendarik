@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 class OrganizationCreate(BaseModel):
     name: str
@@ -120,6 +121,25 @@ class BookingResponse(BaseModel):
     external_id: str | None
     created_at: datetime
     updated_at: datetime
+    model_config = {'from_attributes': True}
+
+
+class MembershipCreate(BaseModel):
+    user_id: int
+    role: Literal['owner', 'admin', 'stuff']
+
+
+class MembershipUpdate(BaseModel):
+    user_id: int
+    role: Literal['admin', 'stuff']
+
+
+class MembershipResponse(BaseModel):
+    id: int
+    user_id: int
+    organization_id: int
+    role: Literal['owner', 'admin', 'stuff']
+    created_at: datetime
     model_config = {'from_attributes': True}
 
 

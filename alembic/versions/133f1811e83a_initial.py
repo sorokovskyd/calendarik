@@ -1,8 +1,8 @@
 """initial
 
-Revision ID: b33c3f8b82eb
+Revision ID: 133f1811e83a
 Revises: 
-Create Date: 2026-06-19 22:11:35.412232
+Create Date: 2026-07-19 20:01:10.844152
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'b33c3f8b82eb'
+revision: str = '133f1811e83a'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -32,8 +32,8 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('email', sa.String(length=255), nullable=False),
     sa.Column('hashed_password', sa.String(length=255), nullable=False),
-    sa.Column('first_name', sa.String(length=255), nullable=False),
-    sa.Column('last_name', sa.String(length=256), nullable=False),
+    sa.Column('first_name', sa.String(length=255), nullable=True),
+    sa.Column('last_name', sa.String(length=256), nullable=True),
     sa.Column('is_active', sa.Boolean(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('email')
@@ -67,8 +67,11 @@ def upgrade() -> None:
     sa.Column('name', sa.String(length=255), nullable=False),
     sa.Column('description', sa.Text(), nullable=True),
     sa.Column('price_per_night', sa.Numeric(precision=10, scale=0), nullable=False),
+    sa.Column('early_check_in_price', sa.Numeric(precision=10, scale=2), nullable=True),
+    sa.Column('late_check_out_price', sa.Numeric(precision=10, scale=2), nullable=True),
     sa.Column('is_active', sa.Boolean(), nullable=False),
     sa.Column('floor', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
     sa.CheckConstraint('floor >= 1'),
     sa.CheckConstraint('price_per_night > 0'),
     sa.ForeignKeyConstraint(['property_id'], ['properties.id'], ondelete='CASCADE'),
@@ -79,13 +82,21 @@ def upgrade() -> None:
     sa.Column('room_id', sa.Integer(), nullable=False),
     sa.Column('created_by_id', sa.Integer(), nullable=True),
     sa.Column('guest_name', sa.String(length=255), nullable=False),
+    sa.Column('guest_contact', sa.String(length=255), nullable=True),
+    sa.Column('notes', sa.Text(), nullable=True),
     sa.Column('check_in', sa.Date(), nullable=False),
     sa.Column('check_out', sa.Date(), nullable=False),
+    sa.Column('early_check_in', sa.Boolean(), nullable=False),
+    sa.Column('late_check_out', sa.Boolean(), nullable=False),
+    sa.Column('early_check_in_price', sa.Numeric(precision=10, scale=2), nullable=True),
+    sa.Column('late_check_out_price', sa.Numeric(precision=10, scale=2), nullable=True),
     sa.Column('status', sa.String(length=255), nullable=False),
-    sa.Column('price', sa.Numeric(precision=10, scale=0), nullable=False),
+    sa.Column('discount', sa.Integer(), nullable=True),
+    sa.Column('full_price', sa.Numeric(precision=10, scale=0), nullable=False),
     sa.Column('source', sa.String(), nullable=False),
     sa.Column('external_id', sa.String(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
     sa.CheckConstraint('check_out > check_in'),
     sa.ForeignKeyConstraint(['created_by_id'], ['users.id'], ondelete='SET NULL'),
     sa.ForeignKeyConstraint(['room_id'], ['rooms.id'], ondelete='RESTRICT'),

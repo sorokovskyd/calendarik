@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
-from backend.models.models import User
+from backend.models.models import User, OrganizationMembership
 
 from .security import decode_token
 
@@ -37,3 +37,19 @@ async def get_current_user(
         raise credentials_exception
 
     return user
+
+
+async def check_organization_access(
+        org_id: int,
+        current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db)
+):
+    query = select(OrganizationMembership).where(
+        OrganizationMembership.user_id == current_user.id,
+        OrganizationMembership.organization_id == org_id)
+    result = await db.execute(query)
+    membership = result.scalar_one_or_none()
+    if membership is None:
+        return HTTPException(status_code=403,
+                             detail='Нет доступа к этой организации')
+    return membership

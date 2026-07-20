@@ -78,6 +78,6 @@ async def refresh_token(data: RefreshRequest, db: AsyncSession = Depends(get_db)
 
     return {
         'access_token': new_access_token,
-        'refresh_token': refresh_token,
+        'refresh_token': data.refresh_token,
         'token_type': 'bearer'
     }
