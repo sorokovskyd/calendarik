@@ -26,7 +26,7 @@ async def create_membership(data: MembershipCreate,
     result = await db.execute(query)
     current_membership = result.scalar_one_or_none()
     if current_membership:
-        raise HTTPException(status_code=404, detail='Пользователь уже в организации')
+        raise HTTPException(status_code=409, detail='Пользователь уже в организации')
 
     new_membership = OrganizationMembership(user_id=data.user_id,
                                             organization_id=org_id,

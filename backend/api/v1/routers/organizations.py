@@ -50,9 +50,15 @@ async def get_organizations(db: AsyncSession = Depends(get_db),
 
 
 @router.get('/organizations/{org_id}', response_model=OrganizationResponse)
-async def get_organization(membership: OrganizationMembership = Depends(check_organization_access)):
-    return membership.organization
-
+async def get_organization(org_id: int,
+                           db: AsyncSession = Depends(get_db),
+                           membership: OrganizationMembership = Depends(check_organization_access)):
+    query = select(Organization).where(Organization.id == org_id)
+    result = await db.execute(query)
+    organization = result.scalar_one_or_none()
+    if organization is None:
+        raise HTTPException(status_code=404, detail='Объект не найден')
+    return organization
 
 @router.patch('/organizations/{org_id}',
               response_model=OrganizationResponse)
