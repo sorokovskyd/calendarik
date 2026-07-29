@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
-from backend.core.dependencies import get_current_user, check_organization_access
+from backend.core.dependencies import check_organization_access
 from backend.schemas import (
     BookingCreate, BookingUpdate, BookingResponse
 )

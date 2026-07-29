@@ -1,7 +1,11 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from backend.api.v1.routers import (
     organizations, properties, rooms, bookings, users, auth, memberships
 )
+from backend.database import engine
+from backend.models.models import Base
+
 
 app = FastAPI()
 

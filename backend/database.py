@@ -1,12 +1,11 @@
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from collections.abc import AsyncGenerator
-
-sqlite_url = "sqlite+aiosqlite:///./booking.db"
+from backend.core.config import settings
 
 
 engine = create_async_engine(
-    sqlite_url,
-    echo=True
+    settings.database_url,
+    echo=settings.debug
 )
 
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)

@@ -126,19 +126,18 @@ class BookingResponse(BaseModel):
 
 class MembershipCreate(BaseModel):
     user_id: int
-    role: Literal['owner', 'admin', 'stuff']
+    role: Literal['owner', 'admin', 'staff']
 
 
 class MembershipUpdate(BaseModel):
-    user_id: int
-    role: Literal['admin', 'stuff']
+    role: Literal['admin', 'staff']
 
 
 class MembershipResponse(BaseModel):
     id: int
     user_id: int
     organization_id: int
-    role: Literal['owner', 'admin', 'stuff']
+    role: Literal['owner', 'admin', 'staff']
     created_at: datetime
     model_config = {'from_attributes': True}
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
@@ -9,7 +9,7 @@ from backend.core.dependencies import get_current_user, check_organization_acces
 from backend.schemas import (
     PropertyCreate, PropertyResponse, PropertyUpdate
 )
-from backend.models.models import Property, User, OrganizationMembership
+from backend.models.models import Property, Organization, OrganizationMembership
 
 router = APIRouter()
 
@@ -18,9 +18,24 @@ router = APIRouter()
 async def create_property(org_id: int,
                           data: PropertyCreate,
                           db: AsyncSession = Depends(get_db),
-                          membership: OrganizationMembership = Depends(check_organization_access)):
+                          membership: OrganizationMembership = Depends(check_organization_access)):  
     if membership.role not in ['owner', 'admin']:
         raise HTTPException(status_code=403, detail='Недостаточно прав')
+
+    query = select(func.count(Property.id)).where(
+        Property.organization_id == org_id
+    )
+    result = await db.execute(query)
+    properties_count = result.scalar_one()
+
+    organization = await db.get(
+        Organization,
+        membership.organization_id
+    )
+
+    if properties_count >= 1 and organization.plan == 'free':
+        raise HTTPException(status_code=403, detail='На бесплатном плане доступен только 1 объект')
+
     property = Property(**data.model_dump())
     property.organization_id = org_id
     db.add(property)

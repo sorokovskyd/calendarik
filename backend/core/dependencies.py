@@ -50,6 +50,6 @@ async def check_organization_access(
     result = await db.execute(query)
     membership = result.scalar_one_or_none()
     if membership is None:
-        return HTTPException(status_code=403,
+        raise HTTPException(status_code=403,
                              detail='Нет доступа к этой организации')
     return membership

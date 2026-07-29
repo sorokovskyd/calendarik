@@ -21,6 +21,7 @@ async def create_membership(data: MembershipCreate,
                             membership: OrganizationMembership = Depends(check_organization_access)):
     if membership.role != 'owner':
         raise HTTPException(status_code=403, detail='Недостаточно прав')
+
     query = select(OrganizationMembership).where(OrganizationMembership.organization_id == org_id,
                                                  OrganizationMembership.user_id == data.user_id)
     result = await db.execute(query)
@@ -50,7 +51,7 @@ async def update_membership(data: MembershipUpdate,
     result = await db.execute(query)
     current_membership = result.scalar_one_or_none()
     if current_membership is None:
-        raise HTTPException(status_code=409, detail='Пользователь не состоит в организации')
+        raise HTTPException(status_code=404, detail='Пользователь не состоит в организации')
 
     current_membership.role = data.role
     await db.commit()
