@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
@@ -20,6 +20,18 @@ async def create_organization(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    query = select(func.count(OrganizationMembership.id)).where(
+        OrganizationMembership.user_id == current_user.id,
+        OrganizationMembership.role == 'owner'
+    )
+    result = await db.execute(query)
+    organizations_count = result.scalar_one()
+    if organizations_count >= 3:
+        raise HTTPException(status_code=403, detail='Достигнут максимальный лимит организаций')
+
+    elif organizations_count >= 1 and current_user.plan == 'free':
+        raise HTTPException(status_code=403, detail='На бесплатном плане доступно создание только одной организации')
+
     org = Organization(name=data.name)
     db.add(org)
     await db.commit()
@@ -59,6 +71,7 @@ async def get_organization(org_id: int,
     if organization is None:
         raise HTTPException(status_code=404, detail='Объект не найден')
     return organization
+
 
 @router.patch('/organizations/{org_id}',
               response_model=OrganizationResponse)

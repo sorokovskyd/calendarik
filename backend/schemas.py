@@ -3,19 +3,18 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
+
 class OrganizationCreate(BaseModel):
     name: str
 
 
 class OrganizationUpdate(BaseModel):
     name: str | None = None
-    plan: str | None = None
 
 
 class OrganizationResponse(BaseModel):
     id: int
     name: str
-    plan: str
 
     model_config = {'from_attributes': True}
 
@@ -24,6 +23,7 @@ class PropertyCreate(BaseModel):
     name: str
     description: str | None = None
     address: str | None = None
+    is_active: bool | None = None
 
 
 class PropertyUpdate(BaseModel):
@@ -152,6 +152,7 @@ class UserResponse(BaseModel):
     email: EmailStr
     first_name: str | None
     last_name: str | None
+    plan: str
     model_config = {'from_attributes': True}
 
 

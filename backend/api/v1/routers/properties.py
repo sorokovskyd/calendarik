@@ -5,11 +5,11 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
-from backend.core.dependencies import get_current_user, check_organization_access
+from backend.core.dependencies import get_owner_plan, check_organization_access
 from backend.schemas import (
     PropertyCreate, PropertyResponse, PropertyUpdate
 )
-from backend.models.models import Property, Organization, OrganizationMembership
+from backend.models.models import Property, Organization, OrganizationMembership, User
 
 router = APIRouter()
 
@@ -18,22 +18,19 @@ router = APIRouter()
 async def create_property(org_id: int,
                           data: PropertyCreate,
                           db: AsyncSession = Depends(get_db),
-                          membership: OrganizationMembership = Depends(check_organization_access)):  
+                          owner_plan: str = Depends(get_owner_plan),
+                          membership: OrganizationMembership = Depends(check_organization_access)):
     if membership.role not in ['owner', 'admin']:
         raise HTTPException(status_code=403, detail='Недостаточно прав')
 
-    query = select(func.count(Property.id)).where(
+    query_count = select(func.count(Property.id)).where(
         Property.organization_id == org_id
     )
-    result = await db.execute(query)
+    result = await db.execute(query_count)
     properties_count = result.scalar_one()
-
-    organization = await db.get(
-        Organization,
-        membership.organization_id
-    )
-
-    if properties_count >= 1 and organization.plan == 'free':
+    if properties_count >= 5:
+        raise HTTPException(status_code=403, detail='Достигнут максимальный лимит объектов')
+    elif properties_count >= 1 and owner_plan == 'free':
         raise HTTPException(status_code=403, detail='На бесплатном плане доступен только 1 объект')
 
     property = Property(**data.model_dump())

@@ -53,3 +53,18 @@ async def check_organization_access(
         raise HTTPException(status_code=403,
                              detail='Нет доступа к этой организации')
     return membership
+
+
+async def get_owner_plan(
+        org_id: int,
+        db: AsyncSession = Depends(get_db)
+):
+    query_owner = select(User.plan).join(
+        OrganizationMembership, OrganizationMembership.user_id == User.id
+    ).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.role == 'owner'
+    )
+    result = await db.execute(query_owner)
+    owner_plan = result.scalar_one()
+    return owner_plan

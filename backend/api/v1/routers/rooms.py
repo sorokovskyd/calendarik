@@ -5,11 +5,11 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
-from backend.core.dependencies import check_organization_access
+from backend.core.dependencies import check_organization_access, get_owner_plan
 from backend.schemas import (
     RoomCreate, RoomUpdate, RoomResponse
 )
-from backend.models.models import Property, Room, Organization, OrganizationMembership
+from backend.models.models import Property, Room, Organization, OrganizationMembership, User
 
 
 router = APIRouter()
@@ -20,21 +20,20 @@ async def create_room(org_id: int,
                       pr_id: int,
                       data: RoomCreate,
                       db: AsyncSession = Depends(get_db),
+                      owner_plan: str = Depends(get_owner_plan),
                       membership: OrganizationMembership = Depends(check_organization_access)):
     if membership.role not in ['owner', 'admin']:
         raise HTTPException(status_code=403, detail='Недостаточно прав')
-
-    organization = await db.get(
-        Organization,
-        membership.organization_id
-    )
 
     query = select(func.count(Room.id)).where(
         Room.property_id == pr_id
     )
     result = await db.execute(query)
     rooms_count = result.scalar_one()
-    if rooms_count >= 5 and organization.plan == 'free':
+    if rooms_count >= 30:
+        raise HTTPException(status_code=403, detail='Достигнут максимальный лимит номеров')
+
+    elif rooms_count >= 5 and owner_plan == 'free':
         raise HTTPException(status_code=403, detail='На бесплатном плане доступно максимум 5 номеров')
 
     property = await db.get(Property, pr_id)

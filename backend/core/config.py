@@ -2,7 +2,7 @@ from pydantic_settings import SettingsConfigDict, BaseSettings
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file='.env')
+    model_config = SettingsConfigDict(env_file='.env', extra='ignore')
     secret_key: str
     algorithm: str = 'HS256'
     access_token_expire_minutes: int = 60 * 24

@@ -51,7 +51,7 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
     access_token = create_access_token({'sub': str(user.id)})
     refresh_token = create_refresh_token({'sub': str(user.id)})
 
-    return { 
+    return {
         'access_token': access_token,
         'refresh_token': refresh_token,
         'token_type': 'bearer'

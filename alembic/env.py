@@ -7,7 +7,7 @@ from logging.config import fileConfig
 from alembic import context
 
 from backend.models.models import Base
-from backend.database import sqlite_url
+from backend.core.config import settings
 from backend.database import engine
 
 
@@ -44,9 +44,8 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=sqlite_url,
+        url=settings.database_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
