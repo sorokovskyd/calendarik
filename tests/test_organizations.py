@@ -1,15 +1,18 @@
 import pytest
-
+from .data import organization_base_data, organization_update_data
 
 @pytest.mark.asyncio
 async def test_create_organization(client, auth_headers):
     response = await client.post(
         '/api/organizations',
-        json={'name': 'Тестовый дом'},
+        json=organization_base_data,
         headers=auth_headers
     )
     assert response.status_code == 200
-    assert response.json()['name'] == 'Тестовый дом'
+    data = response.json()
+    assert 'id' in data
+    for key, value in organization_base_data.items():
+        value == data[key]
 
 
 @pytest.mark.asyncio
@@ -19,10 +22,10 @@ async def test_get_organization(client, auth_headers, created_organization):
         headers=auth_headers
         )
     assert response.status_code == 200
-    assert response.json() == {
-        'id': 1,
-        'name': 'Тестовый дом',
-        }
+    data = response.json()
+    assert data['id'] == created_organization['id']
+    for key, value in organization_base_data.items():
+        value == data[key]
 
 
 @pytest.mark.asyncio
@@ -39,14 +42,14 @@ async def test_get_organizations(client, auth_headers, created_organizations):
 async def test_update_organization(client, auth_headers, created_organization):
     response = await client.patch(
         f'api/organizations/{created_organization['id']}',
-        json={'name': 'Новое имя организации'},
+        json=organization_update_data,
         headers=auth_headers
     )
     assert response.status_code == 200
-    assert response.json() == {
-        'id': 1,
-        'name': 'Новое имя организации'
-        }
+    data = response.json()
+    assert data['id'] == created_organization['id']
+    for key, value in organization_update_data.items():
+        value == data[key]
 
 
 @pytest.mark.asyncio

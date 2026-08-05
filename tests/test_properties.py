@@ -1,25 +1,21 @@
 import pytest
-from datetime import datetime, timezone
 
+from datetime import datetime, timezone
+from .data import property_base_data, property_update_data
 
 @pytest.mark.asyncio
 async def test_create_property(client, auth_headers, created_organization):
     response = await client.post(
         f'/api/organizations/{created_organization['id']}/properties',
-        json={
-            'name': 'Тестовое property',
-            'description': 'Тестовый description',
-            'address': 'Тестовый address'
-        },
+        json=property_base_data,
         headers=auth_headers
     )
     assert response.status_code == 200
     data = response.json()
-    print(data['created_at'])
-    assert data['id'] == 1
-    assert data['name'] == 'Тестовое property'
-    assert data['description'] == 'Тестовый description'
-    assert data['address'] == 'Тестовый address'
+    assert 'id' in data
+    assert data['is_active'] == True
+    for key, value in property_base_data.items():
+        assert value == data[key]
     created_at = datetime.fromisoformat(data['created_at'])
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=timezone.utc)
@@ -35,11 +31,9 @@ async def test_get_property(client, auth_headers, created_organization, created_
     )
     assert response.status_code == 200
     data = response.json()
-    assert data['id'] == 1
-    assert data['name'] == 'Тестовое property'
-    assert data['description'] == 'Тестовый description'
-    assert data['address'] == 'Тестовый address'
-    assert data['is_active'] == True
+    assert 'id' in data
+    for key, value in property_base_data.items():
+        assert value == data[key]
 
 
 
@@ -55,21 +49,16 @@ async def test_get_properties(client, auth_headers, created_organization, create
 
 @pytest.mark.asyncio
 async def test_update_property(client, auth_headers, created_organization, created_property):
-    new_data = [
-        ('name', 'Новое тестовое property'),
-        ('description', 'Новое тестовое description'),
-        ('address', 'Новый тестовый address'),
-        ('is_active', False)
-    ]
     response = await client.patch(
         f'/api/organizations/{created_organization['id']}/properties/{created_property['id']}',
-        json={key: value for key, value in new_data},
+        json=property_update_data,
         headers=auth_headers
     )
     assert response.status_code == 200
     data = response.json()
-    for key, value in new_data:
-        assert data[key] == value
+    assert data['id'] == created_property['id']
+    for key, value in property_update_data.items():
+        assert value == data[key]
 
 
 @pytest.mark.asyncio
