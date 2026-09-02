@@ -222,7 +222,18 @@ async def update_booking(
     date_fields = {'check_in', 'check_out', 'room_id'}
     updated_fields = set(data.model_dump(exclude_unset=True).keys())
     if 'room_id' in updated_fields:
-        new_room = await db.get(Room, data.room_id)
+        new_room_query = (
+            select(Room)
+            .join(Property, Room.property_id == Property.id)
+            .join(Organization, Property.organization_id == Organization.id)
+            .where(
+                Room.id == data.room_id,
+                Property.id == pr_id,
+                Property.organization_id == org_id
+            )
+        )
+        result = await db.execute(new_room_query)
+        new_room = result.scalar_one_or_none()
         if new_room is None:
             raise HTTPException(status_code=404, detail='Комната не найдена')
     for key, value in data.model_dump(exclude_unset=True, exclude={'manual_price'}).items():

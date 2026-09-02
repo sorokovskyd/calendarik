@@ -27,3 +27,18 @@ room_update_data = {
         'price_per_night': 1000,
         'floor': 1
     }
+
+
+booking_base_data = {
+        'guest_name': 'base guest',
+        'guest_contact': 'base contact',
+        'notes': 'base notes',
+        'check_in': '2030-01-01',
+        'check_out': '2030-01-04'
+    }
+booking_update_data = {
+        'guest_name': 'update guest',
+        'guest_contact': 'update contact',
+        'notes': 'update notes',
+        'discount': 10
+    }
